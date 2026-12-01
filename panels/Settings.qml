@@ -572,11 +572,15 @@ PanelWindow {
                         }
                         SettingGroup {
                             title: "Widgets"
-                            keywords: "bar launcher window title media status battery wifi"
+                            keywords: "bar launcher window title media status battery wifi package updates upgrade"
                             SettingToggle { label: "Launcher button"; path: "bar.widgets.launcher"; def: true }
                             SettingToggle { label: "Active window title"; path: "bar.widgets.windowTitle"; def: true }
                             SettingToggle { label: "Media mini indicator"; path: "bar.widgets.media"; def: false }
                             SettingToggle { label: "Status row (battery/wifi/bt/vol)"; path: "bar.widgets.status"; def: true }
+                            SettingToggle { label: "Package updates"; sub: UpdateService.note !== "" ? UpdateService.note : "Shown when updates are pending"; path: "bar.widgets.updates"; def: true }
+                            SettingToggle { label: "AUR updates"; sub: "Community packages, on Arch-based distributions (yay or paru)"; path: "updates.aur"; def: true }
+                            SettingToggle { label: "Flatpak updates"; path: "updates.flatpak"; def: true }
+                            SettingSlider { label: "Update check interval"; path: "updates.intervalMinutes"; def: 60; from: 15; to: 360; step: 15; unit: " min" }
                         }
                         SettingGroup {
                             title: "Workspaces"
@@ -1984,7 +1988,7 @@ PanelWindow {
                                 font.family: ThemeManager.fontFamily; font.pixelSize: ThemeManager.fontSizeSm
                             }
                             Repeater {
-                                model: Object.keys(DependencyService.deps)
+                                model: Object.keys(DependencyService.deps).filter(n => DependencyService.relevant(n))
                                 delegate: RowLayout {
                                     required property var modelData
                                     Layout.fillWidth: true

@@ -10,11 +10,13 @@ import Quickshell.Io
 QtObject {
     id: root
 
-    // name → { bin | qml | file, pkg, aur?, post?, desc }
+    // name → { bin | qml | file, pkg, aur?, arch?, post?, desc }
     //   bin: probed with `command -v`   qml: probed for the QML module's qmldir
     //   file: probed for a file the package installs
     //   pkg: Arch package (aur: from the AUR)   post: command run after installing
+    //   arch: only meaningful on Arch-based systems (hidden where pacman is missing)
     readonly property var deps: ({
+        "checkupdates":       { bin: "checkupdates",        pkg: "pacman-contrib", arch: true, desc: "Package update indicator" },
         "cava":               { bin: "cava",                pkg: "cava",                 desc: "Audio visualizer" },
         "matugen":            { bin: "matugen",             pkg: "matugen", aur: true,   desc: "Wallpaper-based theming" },
         "magick":             { bin: "magick",              pkg: "imagemagick",          desc: "Auto light/dark from wallpaper" },
@@ -43,6 +45,8 @@ QtObject {
     property string terminal:  ""
 
     function available(name) { void root.rev; return present[name] === true }
+    // Whether `name` applies to this system (Arch-only deps need pacman).
+    function relevant(name) { void root.rev; const d = deps[name]; return !(d && d.arch && !hasPacman) }
     function pkg(name)  { const d = deps[name]; return d ? d.pkg + (d.aur ? " (AUR)" : "") : name }
     function desc(name) { const d = deps[name]; return d ? d.desc : "" }
 
@@ -62,9 +66,13 @@ QtObject {
         if (cmd === "" || terminal === "") return
         const script = 'printf "\\033[1m$ %s\\033[0m\\n\\n" "$1"; sh -c "$1"; '
                      + 'printf "\\nPress Enter to close"; read _'
-        Quickshell.execDetached(_terminalArgs(["sh", "-c", script, "sh", cmd]))
+        runInTerminal(["sh", "-c", script, "sh", cmd])
         _waitFor = name
         _poll.restart()
+    }
+
+    function runInTerminal(argv) {
+        if (terminal !== "") Quickshell.execDetached(_terminalArgs(argv))
     }
 
     // How each terminal takes a command to run.

@@ -20,6 +20,10 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
     }
 
+    // ── Package updates (sets its own visibility) ─────────────────────────
+    BarSeparator { visible: _updates.shown; Layout.alignment: Qt.AlignVCenter }
+    Updates      { id: _updates; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
+
     BarSeparator { visible: root._showStatus; Layout.alignment: Qt.AlignVCenter }
 
     // ── Status group (opt-in) ─────────────────────────────────────────────

@@ -26,7 +26,8 @@ QtObject {
 
     // True while cava delivers frames (it prints one per tick, silence
     // included). False when it can't start or stops (no capture source, bad
-    // config), so consumers can hide; a stopped cava is retried every 10 s.
+    // config), so consumers can hide; a stopped cava is retried every 10 s,
+    // and one that hangs without exiting is restarted after 10 s without frames.
     property bool producing: false
     property real _lastFrame: 0
 
@@ -46,6 +47,7 @@ QtObject {
             'f="${XDG_RUNTIME_DIR:-/tmp}/scottbass3-shell-cava.conf"; ' +
             'sed "s/^framerate = .*/framerate = $2/" "$1" > "$f" && exec cava -p "$f"',
             "sh", root._cfg, "" + root.fps]
+        onStarted: root._lastFrame = Date.now()   // the hang check counts from here
         onExited: {
             if (root._restarting) { root._restarting = false; running = root.active }
             else { root.producing = false; if (root.active) root._retry.restart() }
@@ -104,12 +106,20 @@ QtObject {
         interval: 10000
         onTriggered: if (root.active && !root._proc.running) root._proc.running = true
     }
-    // No frame for 3 s: cava is stuck or gone.
+    // No frame for 3 s: cava is stuck or gone, consumers hide. Still running
+    // after 10 s without a frame: it hangs, so restart it.
     property Timer _watch: Timer {
         interval: 1000
         repeat: true
         running: root.active
-        onTriggered: if (root.producing && Date.now() - root._lastFrame > 3000) root.producing = false
+        onTriggered: {
+            const idle = Date.now() - root._lastFrame
+            if (root.producing && idle > 3000) root.producing = false
+            if (root._proc.running && idle > 10000) {
+                root._lastFrame = Date.now()
+                root._sync()
+            }
+        }
     }
 
     Component.onCompleted: if (active) _proc.running = true

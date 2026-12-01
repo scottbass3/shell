@@ -27,7 +27,8 @@ RowLayout {
     }
 
     // ── Package updates (sets its own visibility) ─────────────────────────
-    BarSeparator { visible: _updates.shown; Layout.alignment: Qt.AlignVCenter }
+    // Only when something stands before it (tray icons or the visualizer).
+    BarSeparator { visible: _updates.shown && (_tray.shown || _viz.visible); Layout.alignment: Qt.AlignVCenter }
     Updates      { id: _updates; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
 
     // ── Keyboard layout (sets its own visibility) ─────────────────────────

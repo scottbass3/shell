@@ -572,10 +572,11 @@ PanelWindow {
                         }
                         SettingGroup {
                             title: "Widgets"
-                            keywords: "bar launcher window title media status battery wifi package updates upgrade"
+                            keywords: "bar launcher window title media status battery wifi package updates upgrade keyboard layout"
                             SettingToggle { label: "Launcher button"; path: "bar.widgets.launcher"; def: true }
                             SettingToggle { label: "Active window title"; path: "bar.widgets.windowTitle"; def: true }
                             SettingToggle { label: "Media mini indicator"; path: "bar.widgets.media"; def: false }
+                            SettingToggle { label: "Keyboard layout"; sub: "Shown when several layouts are configured"; path: "bar.widgets.keyboardLayout"; def: true }
                             SettingToggle { label: "Status row (battery/wifi/bt/vol)"; path: "bar.widgets.status"; def: true }
                             SettingToggle { label: "Package updates"; sub: UpdateService.note !== "" ? UpdateService.note : "Shown when updates are pending"; path: "bar.widgets.updates"; def: true }
                             SettingToggle { label: "AUR updates"; sub: "Community packages, on Arch-based distributions (yay or paru)"; path: "updates.aur"; def: true }
@@ -635,7 +636,7 @@ PanelWindow {
                         onVisibleChanged: if (visible) root._refreshBinds()
                         SettingGroup {
                             title: "Keybindings"
-                            keywords: "shortcut keys bind launcher clipboard settings lock tools scratchpad"
+                            keywords: "shortcut keys bind launcher clipboard settings lock tools scratchpad keyboard layout"
                             Text {
                                 Layout.fillWidth: true; Layout.bottomMargin: 4
                                 text: "Shortcuts for the shell's actions, unbound by default. Click a shortcut, then press the keys (Escape cancels). Saving reloads Hyprland to apply. Requires hypr/quickshell.lua (Lua config)."

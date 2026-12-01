@@ -118,6 +118,14 @@ ShellRoot {
         function count(): int  { return UpdateService.count }
     }
 
+    // Keyboard layouts:  qs ipc call keyboard next | select <index> | current
+    IpcHandler {
+        target: "keyboard"
+        function next(): void { KeyboardService.next() }
+        function select(index: string): void { KeyboardService.select(parseInt(index)) }
+        function current(): string { return KeyboardService.code }
+    }
+
     // Scratchpad:  qs ipc call scratchpad toggle
     // Closes whichever special workspace is open on the focused monitor, else
     // opens special:magic. The monitor IPC object's specialWorkspace isn't

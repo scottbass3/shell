@@ -10,3 +10,4 @@ ClipboardPanel    1.0 ClipboardPanel.qml
 Settings          1.0 Settings.qml
 ContextMenu       1.0 ContextMenu.qml
 UpdatesPanel      1.0 UpdatesPanel.qml
+KeyboardLayoutPanel 1.0 KeyboardLayoutPanel.qml

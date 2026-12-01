@@ -27,6 +27,10 @@ merge into a rounded screen frame.
   zypper and apk, the check reads the package metadata already on disk, so it
   is only as fresh as its last refresh. On NixOS, system updates are managed by
   your configuration and aren't checked; Flatpak updates still are.
+- **Keyboard layout**: when several layouts are configured, the bar shows the
+  active one; click to switch to the next, hover to pick one from the list.
+  "Next keyboard layout" can be bound in Settings → Keybindings, or called with
+  `ipc call keyboard next`.
 - **App launcher**: type anywhere to search, calculate with `=` (or just type
   `12*1.2`), copy the result with Enter, arrow-key navigation across the
   grid, pinned apps you can reorder by dragging, recommendations ranked by

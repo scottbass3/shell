@@ -11,6 +11,7 @@ license=('GPL-3.0-only')
 depends=('quickshell' 'hyprland' 'qt6-base' 'qt6-declarative' 'glibc' 'libgcc' 'libstdc++')
 makedepends=('git' 'cmake' 'qt6-shadertools')
 optdepends=(
+  'pacman-contrib: package update indicator'
   'hyprpaper: wallpaper switcher'
   'matugen: Material You theme from the wallpaper'
   'imagemagick: light/dark detection for wallpaper themes'

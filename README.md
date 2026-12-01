@@ -19,6 +19,11 @@ merge into a rounded screen frame.
 - **Top bar**: per-monitor workspaces with live window thumbnails on hover,
   clock, window title, system tray, notifications, power, and an optional
   status group (network, Bluetooth, microphone, audio, battery).
+- **Package updates**: a bar icon with the number of pending updates, shown
+  only when there are some. Hover to list the packages by source (click to keep
+  the list open) and upgrade them in a terminal; right-click the icon to check
+  again. Works with pacman, apt, dnf, zypper, apk and xbps. AUR (via yay or
+  paru) and Flatpak updates can each be turned off in Settings.
 - **App launcher**: type anywhere to search, calculate with `=` (or just type
   `12*1.2`), copy the result with Enter, arrow-key navigation across the
   grid, pinned apps you can reorder by dragging, recommendations ranked by
@@ -87,6 +92,7 @@ you confirm the installation yourself.
 | `nmcli` (networkmanager) | VPN section of the network panel |
 | `wpctl` (wireplumber) | Bluetooth audio profile switching (A2DP or headset) |
 | `curl` | Downloads from the Wallhaven browser |
+| `checkupdates` (`pacman-contrib`) | Package update indicator on Arch-based distributions |
 | `qalc` (libqalculate) | Units, conversions and currencies in the launcher calculator |
 | [`clipd`](https://github.com/scottbass3/clipd) (AUR `scottbass3-clipd-git`) | Clipboard history with pins: bind "Clipboard history" in Settings → Keybindings |
 

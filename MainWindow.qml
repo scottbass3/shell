@@ -63,6 +63,7 @@ PanelWindow {
             case "bluetooth": return _bluetoothLoader.item?.implicitWidth ?? 250
             case "traymenu": return _trayMenuLoader.item?.implicitWidth ?? 200
             case "workspaces": return _workspacesLoader.item?.implicitWidth ?? 320
+            case "updates":  return _updatesLoader.item?.implicitWidth  ?? 300
             default:         return 180
         }
     }
@@ -78,6 +79,7 @@ PanelWindow {
             case "bluetooth": return Math.min(_bluetoothLoader.item?.implicitHeight ?? 0, _popoutMaxHeight)
             case "traymenu": return Math.min(_trayMenuLoader.item?.implicitHeight ?? 0, _popoutMaxHeight)
             case "workspaces": return Math.min(_workspacesLoader.item?.implicitHeight ?? 0, 520)
+            case "updates":  return Math.min(_updatesLoader.item?.implicitHeight  ?? 0, _popoutMaxHeight)
             default:         return 0
         }
     }
@@ -555,6 +557,25 @@ PanelWindow {
             anchors.centerIn: parent
             source: "panels/BluetoothPanel.qml"
             readonly property bool _active: PopoutService.currentName === "bluetooth"
+            enabled: _active
+            visible: _active || opacity > 0
+            opacity: _active ? 1 : 0
+            scale:   _active ? 1 : 0.85
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on scale {
+                NumberAnimation {
+                    duration:           300
+                    easing.type:        Easing.Bezier
+                    easing.bezierCurve: [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]
+                }
+            }
+        }
+
+        Loader {
+            id: _updatesLoader
+            anchors.centerIn: parent
+            source: "panels/UpdatesPanel.qml"
+            readonly property bool _active: PopoutService.currentName === "updates"
             enabled: _active
             visible: _active || opacity > 0
             opacity: _active ? 1 : 0

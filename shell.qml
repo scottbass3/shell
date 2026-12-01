@@ -111,6 +111,13 @@ ShellRoot {
         }
     }
 
+    // Package updates:  qs ipc call updates check
+    IpcHandler {
+        target: "updates"
+        function check(): void { UpdateService.check() }
+        function count(): int  { return UpdateService.count }
+    }
+
     // Scratchpad:  qs ipc call scratchpad toggle
     // Closes whichever special workspace is open on the focused monitor, else
     // opens special:magic. The monitor IPC object's specialWorkspace isn't

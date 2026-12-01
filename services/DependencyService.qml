@@ -62,9 +62,13 @@ QtObject {
         if (cmd === "" || terminal === "") return
         const script = 'printf "\\033[1m$ %s\\033[0m\\n\\n" "$1"; sh -c "$1"; '
                      + 'printf "\\nPress Enter to close"; read _'
-        Quickshell.execDetached(_terminalArgs(["sh", "-c", script, "sh", cmd]))
+        runInTerminal(["sh", "-c", script, "sh", cmd])
         _waitFor = name
         _poll.restart()
+    }
+
+    function runInTerminal(argv) {
+        if (terminal !== "") Quickshell.execDetached(_terminalArgs(argv))
     }
 
     // How each terminal takes a command to run.

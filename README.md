@@ -23,7 +23,10 @@ merge into a rounded screen frame.
   only when there are some. Hover to list the packages by source (click to keep
   the list open) and upgrade them in a terminal; right-click the icon to check
   again. Works with pacman, apt, dnf, zypper, apk and xbps. AUR (via yay or
-  paru) and Flatpak updates can each be turned off in Settings.
+  paru) and Flatpak updates can each be turned off in Settings. With apt,
+  zypper and apk, the check reads the package metadata already on disk, so it
+  is only as fresh as its last refresh. On NixOS, system updates are managed by
+  your configuration and aren't checked; Flatpak updates still are.
 - **App launcher**: type anywhere to search, calculate with `=` (or just type
   `12*1.2`), copy the result with Enter, arrow-key navigation across the
   grid, pinned apps you can reorder by dragging, recommendations ranked by

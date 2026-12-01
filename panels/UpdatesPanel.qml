@@ -12,7 +12,7 @@ Item {
 
     readonly property var _labels: ({
         pacman: "Pacman", aur: "AUR", apt: "APT", dnf: "DNF",
-        zypper: "Zypper", apk: "APK", xbps: "XBPS", flatpak: "Flatpak"
+        zypper: "Zypper", apk: "APK", xbps: "XBPS", flatpak: "Flatpak", check: "Check"
     })
 
     // Flat list of headers and packages: ListView only builds the visible rows,
@@ -63,6 +63,15 @@ Item {
                     onClicked: UpdateService.check()
                 }
             }
+        }
+
+        Text {
+            visible: UpdateService.note !== ""
+            Layout.fillWidth: true
+            text: UpdateService.note
+            wrapMode: Text.WordWrap
+            color: ThemeManager.onSurfaceVariant
+            font.family: ThemeManager.fontFamily; font.pixelSize: ThemeManager.fontSizeSm
         }
 
         ListView {

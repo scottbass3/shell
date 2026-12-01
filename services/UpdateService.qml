@@ -23,6 +23,7 @@ QtObject {
 
     property var _packages: []
     property var _errors:   []
+    property string note: ""   // about the system, e.g. on NixOS
     readonly property var packages: _packages.filter(p => !_skipped.includes(p.source))   // [{ source, name }]
     readonly property var errors:   _errors.filter(e => !_skipped.includes(e.source))     // [{ source, reason }]
     readonly property int  count:    packages.length
@@ -45,29 +46,39 @@ QtObject {
     property bool _again: false
 
     property Process _check: Process {
-        // A stalled mirror must not block later checks.
-        command: ["timeout", "300", "sh", root._script, "check"].concat(root._skipArgs)
+        // Backstop above the script's per-source limits.
+        command: ["timeout", "600", "sh", root._script, "check"].concat(root._skipArgs)
         stdout: StdioCollector { id: _out }
         onExited: (code) => {
             if (code === 0) root._parse(_out.text)
-            else console.warn("UpdateService: check ended with status", code)
+            else root._checkFailed(code)
             if (root._again) { root._again = false; Qt.callLater(root.check) }
         }
     }
 
+    // The whole check failed: keep the last results and say why.
+    function _checkFailed(code) {
+        const reason = code === 124 ? "timed out" : "exited with status " + code
+        _errors = [{ source: "check", reason: reason }]
+        console.warn("UpdateService: check", reason)
+    }
+
     function _parse(text) {
         const found = [], failed = []
+        let info = ""
         for (const line of text.split("\n")) {
             const tab = line.indexOf("\t")
             if (tab < 0) continue
             const source = line.slice(0, tab), value = line.slice(tab + 1)
-            if (source.startsWith("!")) failed.push({ source: source.slice(1), reason: value })
+            if (source === "~system") info = value
+            else if (source.startsWith("!")) failed.push({ source: source.slice(1), reason: value })
             else found.push({ source: source, name: value })
         }
         // A source that failed (offline, locked database) keeps its last result.
         const down = failed.map(f => f.source)
         _packages = found.concat(_packages.filter(p => down.includes(p.source)))
         _errors = failed
+        note = info
         for (const f of failed) console.warn("UpdateService:", f.source + ":", f.reason)
     }
 

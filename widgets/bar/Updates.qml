@@ -14,6 +14,16 @@ Item {
     readonly property bool shown: UpdateService.enabled && UpdateService.count > 0
     visible: shown
 
+    // Hidden under the cursor, the HoverHandler may never report the exit, which
+    // would leave the popout open.
+    onShownChanged: {
+        if (shown) return
+        const mine = PopoutService.currentName === "updates"
+            && PopoutService.anchorScreen?.name === root.barScreen?.name
+        if (_hover.hovered || mine) PopoutService.widgetHovered = false
+        if (mine) PopoutService.close()
+    }
+
     implicitWidth:  _row.implicitWidth
     implicitHeight: _row.implicitHeight
 

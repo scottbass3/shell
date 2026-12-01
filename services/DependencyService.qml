@@ -15,6 +15,7 @@ QtObject {
     //   file: probed for a file the package installs
     //   pkg: Arch package (aur: from the AUR)   post: command run after installing
     readonly property var deps: ({
+        "checkupdates":       { bin: "checkupdates",        pkg: "pacman-contrib",       desc: "Package update indicator" },
         "cava":               { bin: "cava",                pkg: "cava",                 desc: "Audio visualizer" },
         "matugen":            { bin: "matugen",             pkg: "matugen", aur: true,   desc: "Wallpaper-based theming" },
         "magick":             { bin: "magick",              pkg: "imagemagick",          desc: "Auto light/dark from wallpaper" },

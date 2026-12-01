@@ -32,7 +32,9 @@ Item {
     // Per-monitor workspace numbering: eDP-1 = 1-10 (base 0), HDMI-A-1 = 11-20
     // (base 10). The bar/overview show the local number (id - base).
     readonly property int _base: hyprMon ? hyprMon.id * 10 : 0
-    function _localNum(id) { return id - _base }
+    // A workspace outside this monitor's range (made by Hyprland itself, e.g. at
+    // startup) keeps its real id rather than a negative or >10 local number.
+    function _localNum(id) { return id > _base && id <= _base + 10 ? id - _base : id }
 
     // Move a window to a workspace without stealing focus / warping the cursor.
     function _moveWin(addr, wsId) {

@@ -7,8 +7,11 @@ import "."
 // Audio spectrum via cava (raw ascii on stdout). Exposes `levels` (0..1 array).
 // cava captures everything the system plays (calls included, not only MPRIS
 // players). It only runs while a consumer needs it, to save CPU:
-//   mediaActive — set by the dashboard while its media tab shows a playing player
-//   barActive   — the bar visualizer setting (one value for every screen's bar)
+//   mediaActive: set by the dashboard while its media tab shows a playing player
+//   barActive: the bar visualizer setting (one value for every screen's bar),
+//              paused while the session is locked
+// The bar alone runs cava at 30 fps (plenty for 16 bars); the media ring and
+// the onset detector below, tuned per frame, get 60 fps.
 QtObject {
     id: root
 
@@ -17,7 +20,15 @@ QtObject {
     property bool mediaActive: false
     readonly property bool barActive:
         SettingsService.get("bar.widgets.visualizer", false) && DependencyService.available("cava")
+        && !LockService.locked
     readonly property bool active: mediaActive || barActive
+    readonly property int  fps: mediaActive ? 60 : 30
+
+    // True while cava delivers frames (it prints one per tick, silence
+    // included). False when it can't start or stops (no capture source, bad
+    // config), so consumers can hide; a stopped cava is retried every 10 s.
+    property bool producing: false
+    property real _lastFrame: 0
 
     // Spectral-flux onset detection: a "tap" fires when the overall spectrum
     // rises sharply vs the previous frame. Each tap alternates the paw (frame).
@@ -29,13 +40,22 @@ QtObject {
     readonly property string _cfg:
         Qt.resolvedUrl("../cava.conf").toString().replace(/^file:\/\//, "")
 
+    // cava has no framerate flag: run it on a copy of cava.conf with `fps`.
     property Process _proc: Process {
-        command: ["cava", "-p", root._cfg]
-        running: root.active
+        command: ["sh", "-c",
+            'f="${XDG_RUNTIME_DIR:-/tmp}/scottbass3-shell-cava.conf"; ' +
+            'sed "s/^framerate = .*/framerate = $2/" "$1" > "$f" && exec cava -p "$f"',
+            "sh", root._cfg, "" + root.fps]
+        onExited: {
+            if (root._restarting) { root._restarting = false; running = root.active }
+            else { root.producing = false; if (root.active) root._retry.restart() }
+        }
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: (line) => {
                 if (!line) return
+                root._lastFrame = Date.now()
+                if (!root.producing) root.producing = true
                 const parts = line.split(";")
                 const out = []
                 for (let i = 0; i < parts.length; i++) {
@@ -66,6 +86,31 @@ QtObject {
         }
     }
 
-    // Clear bars + detector state when stopped so the ring rests flat.
-    onActiveChanged: if (!active) { levels = []; _prev = []; _fluxAvg = 0; _since = 0 }
+    // Start / stop with the consumers; restart to apply a new framerate.
+    property bool _restarting: false
+    function _sync() {
+        if (_proc.running) { _restarting = true; _proc.running = false }
+        else _proc.running = active
+    }
+    onActiveChanged: {
+        if (active) _sync()
+        else { _restarting = false; _proc.running = false; _retry.stop(); producing = false }
+        // Clear bars + detector state when stopped so the ring rests flat.
+        if (!active) { levels = []; _prev = []; _fluxAvg = 0; _since = 0 }
+    }
+    onFpsChanged: if (active) _sync()
+
+    property Timer _retry: Timer {
+        interval: 10000
+        onTriggered: if (root.active && !root._proc.running) root._proc.running = true
+    }
+    // No frame for 3 s: cava is stuck or gone.
+    property Timer _watch: Timer {
+        interval: 1000
+        repeat: true
+        running: root.active
+        onTriggered: if (root.producing && Date.now() - root._lastFrame > 3000) root.producing = false
+    }
+
+    Component.onCompleted: if (active) _proc.running = true
 }

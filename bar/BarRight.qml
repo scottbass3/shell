@@ -16,10 +16,12 @@ RowLayout {
 
     // ── Audio visualizer (sets its own visibility) ────────────────────────
     AudioVisualizer { id: _viz; Layout.alignment: Qt.AlignVCenter }
-    BarSeparator    { visible: _viz.visible; Layout.alignment: Qt.AlignVCenter }
+    // Dropped when the tray is empty: the status row brings its own.
+    BarSeparator    { visible: _viz.visible && _tray.shown; Layout.alignment: Qt.AlignVCenter }
 
     // ── Tray ──────────────────────────────────────────────────────────────
     Tray {
+        id: _tray
         barScreen:        root.barScreen   // hide list + special-ws map come from Settings → Tray
         Layout.alignment: Qt.AlignVCenter
     }

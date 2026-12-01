@@ -11,7 +11,8 @@ Item {
     readonly property int count: 16          // bars drawn (cava's 48 averaged by group)
     readonly property int maxH: 16
 
-    visible: CavaService.barActive
+    // Hidden while cava isn't delivering frames (missing capture source…).
+    visible: CavaService.barActive && CavaService.producing
 
     // Average cava's bars into `count` groups, then lift quiet levels (sqrt) so
     // speech in a call still shows on a 16 px strip.

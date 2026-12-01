@@ -575,7 +575,7 @@ PanelWindow {
                             keywords: "bar launcher window title media visualizer spectrum cava status battery wifi package updates upgrade keyboard layout"
                             SettingToggle { label: "Launcher button"; path: "bar.widgets.launcher"; def: true }
                             SettingToggle { label: "Active window title"; path: "bar.widgets.windowTitle"; def: true }
-                            SettingToggle { label: "Media mini indicator"; path: "bar.widgets.media"; def: false }
+                            SettingToggle { label: "Media mini indicator"; sub: "Track title and play/pause; hovering the title opens the media tab"; path: "bar.widgets.media"; def: false }
                             SettingToggle { label: "Audio visualizer"; sub: "Spectrum of everything playing, calls included"; dep: "cava"; path: "bar.widgets.visualizer"; def: false }
                             SettingToggle { label: "Keyboard layout"; sub: "Shown when several layouts are configured"; path: "bar.widgets.keyboardLayout"; def: true }
                             SettingToggle { label: "Status row (battery/wifi/bt/vol)"; path: "bar.widgets.status"; def: true }

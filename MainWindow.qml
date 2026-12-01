@@ -496,6 +496,7 @@ PanelWindow {
             id: _dashboardLoader
             anchors.centerIn: parent
             source: "panels/Dashboard.qml"
+            onLoaded: item.screenName = Qt.binding(() => root.modelData?.name ?? "")
             readonly property bool _active: PopoutService.currentName === "dashboard"
             enabled: _active
             visible: _active || opacity > 0

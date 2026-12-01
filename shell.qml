@@ -194,6 +194,8 @@ ShellRoot {
         function toggle(): void { ToolsService.toggle() }
         function open():   void { ToolsService.openKbd() }
         function close():  void { ToolsService.close() }
+        // Region screenshot, e.g. bound to Print:  qs ipc call tools screenshot
+        function screenshot(): void { if (ToolsService.shotEnabled) ToolsService.screenshot() }
     }
 
     // Toast handled by MainWindow's notification panel (extends with newest notif,

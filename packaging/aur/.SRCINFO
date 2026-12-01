@@ -25,6 +25,7 @@ pkgbase = scottbass3-shell-git
 	optdepends = khal: calendar events
 	optdepends = vdirsyncer: calendar sync
 	optdepends = curl: online wallpaper downloads
+	optdepends = hyprshot: region screenshot button in the tools toolbar
 	optdepends = libsecret: YouTube Music companion token
 	optdepends = qt6-websockets: YouTube Music companion (realtime)
 	provides = scottbass3-shell

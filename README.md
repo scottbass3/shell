@@ -38,8 +38,8 @@ merge into a rounded screen frame.
   workspace, choose per app whether it launches straight into that workspace,
   and pin apps that have no tray icon (run a command or toggle a workspace).
 - **Tools toolbar**: an optional dock on the right edge with your own buttons
-  (name, command, icon picked from a list). A wallpaper and theme picker is
-  built in.
+  (name, command, icon picked from a list). A wallpaper and theme picker and
+  an opt-in region screenshot button (`hyprshot`) are built in.
 - **Lock screen**: a session lock that survives a shell hot reload.
 - **Settings app**, all changes applied live:
   - **Appearance**: frame, top bar only or floating islands.
@@ -87,6 +87,7 @@ you confirm the installation yourself.
 | `nmcli` (networkmanager) | VPN section of the network panel |
 | `wpctl` (wireplumber) | Bluetooth audio profile switching (A2DP or headset) |
 | `curl` | Downloads from the Wallhaven browser |
+| `hyprshot` | Region screenshot button in the tools toolbar (`ipc call tools screenshot` to bind it to a key) |
 | `qalc` (libqalculate) | Units, conversions and currencies in the launcher calculator |
 | [`clipd`](https://github.com/scottbass3/clipd) (AUR `scottbass3-clipd-git`) | Clipboard history with pins: bind "Clipboard history" in Settings → Keybindings |
 
@@ -100,8 +101,7 @@ Media uses Quickshell's MPRIS support, so `playerctl` isn't needed. The YouTube
 Music companion talks to the ytmdesktop server over a WebSocket and doesn't
 need Node.
 
-Screenshots and idle locking are left to Hyprland: add your own binds in
-`hyprland.lua` (e.g. `grim`, `slurp`) and an idle daemon,
+Idle locking is left to Hyprland: run an idle daemon,
 e.g. `hypridle` running `scottbass3-shell ipc call lock lock` (or
 `~/.config/quickshell/launch.sh ipc call lock lock` from a git checkout).
 

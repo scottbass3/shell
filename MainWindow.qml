@@ -702,6 +702,13 @@ PanelWindow {
                 kbdSel: ToolsService.open && ToolsService.selected === ToolsService.wpIndex
                 onClicked: { if (ToolsService.wpOpen) ToolsService.wpOpen = false; else { ToolsService.wpOpen = true; WallpaperService.refresh() } }
             }
+            // Built-in region screenshot (hyprshot)
+            ToolBtn {
+                visible: ToolsService.shotEnabled
+                icon: "󰒉"
+                kbdSel: ToolsService.open && ToolsService.selected === ToolsService.shotIndex
+                onClicked: { ToolsService.screenshot(); root._toolsHovered = false }
+            }
         }
     }
 

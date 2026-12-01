@@ -6,8 +6,9 @@ import "../theme"
 
 // State + keyboard navigation for the right-edge tools toolbar.
 // The rail is user-defined custom tools (tools.custom = [{name, icon, command}])
-// followed by the built-in wallpaper/background picker. Selection 0..N-1 are the
-// custom tools; index `wpIndex` (== custom count) is the wallpaper button.
+// followed by the built-in wallpaper/background picker and screenshot tool.
+// Selection 0..N-1 are the custom tools; then `wpIndex` (wallpaper button) and
+// `shotIndex` (screenshot button), each only when enabled.
 QtObject {
     id: root
 
@@ -22,11 +23,23 @@ QtObject {
     readonly property bool wpEnabled:   SettingsService.get("tools.wallpaper", true)
                                         && DependencyService.available("matugen")
                                         && DependencyService.available("hyprpaper")
-    readonly property int  wpIndex: customTools.length
-    readonly property int  count:   customTools.length + (wpEnabled ? 1 : 0)
+    // Region screenshot via hyprshot (opt-in, Settings → Tools).
+    readonly property bool shotEnabled: SettingsService.get("tools.screenshot", false)
+                                        && DependencyService.available("hyprshot")
+    readonly property int  wpIndex:   customTools.length
+    readonly property int  shotIndex: customTools.length + (wpEnabled ? 1 : 0)
+    readonly property int  count:     shotIndex + (shotEnabled ? 1 : 0)
 
     function _launch(cmd) {
         if (cmd && ("" + cmd).trim() !== "") Quickshell.execDetached(["sh", "-c", "" + cmd])
+    }
+
+    // Close the rail first; the short delay lets it fade out so it isn't
+    // caught in the capture or drawn over slurp's selection overlay.
+    function screenshot() {
+        close()
+        if (DependencyService.available("hyprshot"))
+            Quickshell.execDetached(["sh", "-c", "sleep 0.3; exec hyprshot -m region"])
     }
 
     // Wallpaper preview/revert bookkeeping
@@ -94,6 +107,8 @@ QtObject {
             close()
         } else if (wpEnabled && selected === wpIndex) {
             wpOpen = true                                   // onWpOpenChanged sets up preview
+        } else if (shotEnabled && selected === shotIndex) {
+            screenshot()
         }
     }
 

@@ -1033,9 +1033,10 @@ PanelWindow {
                         cat: "tools"
                         SettingGroup {
                             title: "Tools toolbar"
-                            keywords: "rail dock wallpaper picker"
+                            keywords: "rail dock wallpaper picker screenshot capture hyprshot"
                             SettingToggle { label: "Enable toolbar"; path: "tools.enabled"; def: true }
                             SettingToggle { label: "Wallpaper picker"; sub: "Built-in background/theme tool"; dep: "matugen"; path: "tools.wallpaper"; def: true }
+                            SettingToggle { label: "Screenshot"; sub: "Capture a region, saved and copied to the clipboard"; dep: "hyprshot"; path: "tools.screenshot"; def: false }
                         }
 
                         SettingGroup {

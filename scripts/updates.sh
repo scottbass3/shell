@@ -60,10 +60,11 @@ check() {
             h=$(aur_helper)
             if [ -n "$h" ]; then
                 # Exits 1 both when there is nothing to update and on errors;
-                # only an error writes to stderr.
+                # only an error writes to stderr ("warning:" lines aside).
                 if errlog=$(mktemp); then
                     out=$(limit "$h" -Qua 2>"$errlog"); st=$?
-                    [ "$st" = 1 ] && [ -z "$out" ] && [ ! -s "$errlog" ] && st=0
+                    [ "$st" = 1 ] && [ -z "$out" ] \
+                        && ! grep -qv -e '^warning:' -e '^[[:space:]]*$' "$errlog" && st=0
                     rm -f "$errlog"
                 else
                     out='' st=1

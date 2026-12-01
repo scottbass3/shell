@@ -14,7 +14,10 @@ QtObject {
 
     readonly property int  batState: device?.state ?? UPowerDeviceState.Unknown
     readonly property int  pct:      device ? Math.round(device.percentage * 100) : -1
-    readonly property bool present:  device?.isPresent ?? false
+    // Laptop batteries only: on a desktop with a UPS, UPower's display device is
+    // the UPS, which shouldn't show or notify as a battery. The bar, the lock
+    // screen and the notifications below all go by this.
+    readonly property bool present:  (device?.isPresent ?? false) && (device?.isLaptopBattery ?? false)
     readonly property bool charging: batState === UPowerDeviceState.Charging
                                   || batState === UPowerDeviceState.PendingCharge
                                   || batState === UPowerDeviceState.FullyCharged

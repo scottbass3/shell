@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import "."
 import "../theme"
 
@@ -15,6 +16,10 @@ QtObject {
     property bool wpOpen:     false   // wallpaper picker open
     property int  selected:   0       // highlighted rail button (keyboard)
     property int  wpSelected: 0       // highlighted wallpaper (keyboard)
+    // Monitor the rail / picker is open on. Each screen has its own MainWindow,
+    // and only that one may show them and grab the keyboard: two focus grabs at
+    // once cancel each other and close the picker under the mouse.
+    property string screenName: ""
 
     // User tools + the built-in wallpaper button.
     readonly property var  customTools: SettingsService.get("tools.custom", [])
@@ -36,7 +41,9 @@ QtObject {
 
     // Keyboard + focus restore handled by MainWindow's HyprlandFocusGrab.
     function toggle() { if (open || wpOpen) close(); else openKbd() }
-    function openKbd() { open = true; wpOpen = false; selected = 0 }
+    function openKbd() { screenName = Hyprland.focusedMonitor?.name ?? ""; open = true; wpOpen = false; selected = 0 }
+    // Mouse mode: the picker opens on the screen whose rail was clicked.
+    function openPicker(name) { screenName = name; wpOpen = true; WallpaperService.refresh() }
     function close()   { open = false; wpOpen = false }
 
     // ── Wallpaper preview lifecycle ───────────────────────────────────────────

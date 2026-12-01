@@ -149,9 +149,12 @@ PanelWindow {
     readonly property bool _toolsEnabled: SettingsService.get("tools.enabled", true)
 
     // Deployed if hovered OR opened by keyboard (Super+R) — only when enabled
-    readonly property bool _toolsShow:    _toolsEnabled && (_toolsHovered || ToolsService.open || ToolsService.wpOpen)
-    readonly property bool _toolsWpOpen:  ToolsService.wpOpen
-    readonly property bool _toolsKbdActive: ToolsService.open || ToolsService.wpOpen   // keyboard mode
+    // Keyboard mode and the picker belong to one screen (ToolsService.screenName).
+    readonly property bool _toolsHere:    ToolsService.screenName === root.modelData?.name
+    readonly property bool _toolsOpen:    ToolsService.open && _toolsHere
+    readonly property bool _toolsShow:    _toolsEnabled && (_toolsHovered || _toolsOpen || _toolsWpOpen)
+    readonly property bool _toolsWpOpen:  ToolsService.wpOpen && _toolsHere
+    readonly property bool _toolsKbdActive: _toolsOpen || _toolsWpOpen   // keyboard mode
 
     // ── App launcher (Win11 start menu) — blob merges into the bottom border ──
     readonly property bool _launcherActive:
@@ -185,7 +188,7 @@ PanelWindow {
     // automatically when released (no manual refocus bounce). textActive is set
     // only while a hover-popout text field is actually being edited, so plain
     // hover never grabs. Network/bluetooth text entry is its own PopupWindow.
-    readonly property bool _layerWantsKbd: ToolsService.open || ToolsService.wpOpen
+    readonly property bool _layerWantsKbd: root._toolsKbdActive
         || root._launcherActive || root._clipActive || PopoutService.textActive
         || root._overviewKbd
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -217,7 +220,7 @@ PanelWindow {
             // Mouse-mode wallpaper picker (keyboard mode keeps ToolsService.open
             // true): leaving the rail+picker closes it, which reverts the live
             // hover preview to the committed wallpaper (onWpOpenChanged).
-            if (ToolsService.wpOpen && !ToolsService.open) ToolsService.wpOpen = false
+            if (root._toolsWpOpen && !root._toolsOpen) ToolsService.wpOpen = false
         }
     }
     function _toolsEval() {
@@ -715,9 +718,9 @@ PanelWindow {
         // Keyboard navigation (Super+R). Exclusive layer focus while open.
         Item {
             anchors.fill: parent
-            focus: ToolsService.open || ToolsService.wpOpen
+            focus: root._toolsKbdActive
             Keys.onPressed: (e) => {
-                if (!(ToolsService.open || ToolsService.wpOpen)) return
+                if (!root._toolsKbdActive) return
                 switch (e.key) {
                     case Qt.Key_Up:                          ToolsService.up();       e.accepted = true; break
                     case Qt.Key_Down:                        ToolsService.down();     e.accepted = true; break
@@ -755,7 +758,7 @@ PanelWindow {
                 visible: ToolsService.wpEnabled
                 icon: "󰸉"; active: root._toolsWpOpen
                 kbdSel: ToolsService.open && ToolsService.selected === ToolsService.wpIndex
-                onClicked: { if (ToolsService.wpOpen) ToolsService.wpOpen = false; else { ToolsService.wpOpen = true; WallpaperService.refresh() } }
+                onClicked: { if (root._toolsWpOpen) ToolsService.wpOpen = false; else ToolsService.openPicker(root.modelData?.name ?? "") }
             }
         }
     }

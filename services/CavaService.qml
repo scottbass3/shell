@@ -2,15 +2,22 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "."
 
 // Audio spectrum via cava (raw ascii on stdout). Exposes `levels` (0..1 array).
-// Only runs while `active` is true (e.g. the media tab is visible) to save CPU.
+// cava captures everything the system plays (calls included, not only MPRIS
+// players). It only runs while a consumer needs it, to save CPU:
+//   mediaActive — set by the dashboard while its media tab shows a playing player
+//   barActive   — the bar visualizer setting (one value for every screen's bar)
 QtObject {
     id: root
 
     readonly property int bars: 48
     property var  levels: []
-    property bool active: false
+    property bool mediaActive: false
+    readonly property bool barActive:
+        SettingsService.get("bar.widgets.visualizer", false) && DependencyService.available("cava")
+    readonly property bool active: mediaActive || barActive
 
     // Spectral-flux onset detection: a "tap" fires when the overall spectrum
     // rises sharply vs the previous frame. Each tap alternates the paw (frame).

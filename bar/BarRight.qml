@@ -14,6 +14,10 @@ RowLayout {
     // Status row (network/bt/mic/audio/battery) is an opt-in group.
     readonly property bool _showStatus: SettingsService.get("bar.widgets.status", true)
 
+    // ── Audio visualizer (sets its own visibility) ────────────────────────
+    AudioVisualizer { id: _viz; Layout.alignment: Qt.AlignVCenter }
+    BarSeparator    { visible: _viz.visible; Layout.alignment: Qt.AlignVCenter }
+
     // ── Tray ──────────────────────────────────────────────────────────────
     Tray {
         barScreen:        root.barScreen   // hide list + special-ws map come from Settings → Tray

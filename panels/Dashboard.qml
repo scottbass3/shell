@@ -339,7 +339,7 @@ Item {
         // player is actually playing.
         Binding {
             target: CavaService
-            property: "active"
+            property: "mediaActive"
             value: _mediaView.visible && MprisService.playing
         }
         // Poll the YouTube Music companion server only while the media tab is open.

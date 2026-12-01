@@ -33,8 +33,11 @@ RowLayout {
     BarSeparator    { visible: root._showStatus; Layout.alignment: Qt.AlignVCenter }
     Microphone      { visible: root._showStatus; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
     Audio           { visible: root._showStatus; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
-    BarSeparator    { visible: root._showStatus; Layout.alignment: Qt.AlignVCenter }
-    Battery         { visible: root._showStatus; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
+    // Battery on laptops; elsewhere, a power profile button takes its place so
+    // the profile popout stays reachable. Both decide when they apply (`shown`).
+    BarSeparator    { visible: root._showStatus && (_battery.shown || _profile.shown); Layout.alignment: Qt.AlignVCenter }
+    Battery         { id: _battery; visible: root._showStatus && _battery.shown; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
+    PowerProfileButton { id: _profile; visible: root._showStatus && _profile.shown; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
 
     BarSeparator { Layout.alignment: Qt.AlignVCenter }
 

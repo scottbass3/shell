@@ -19,7 +19,10 @@ RowLayout {
                                                device.state === UPowerDeviceState.FullyCharged) : false
     readonly property bool critical: pct >= 0 && pct <= 15 && !charging
 
-    visible: device !== null && device.isPresent
+    // Other items bind to this, not to `visible`. Don't override `visible` on
+    // the instance without it: the widget would show on machines with no battery.
+    readonly property bool shown: BatteryService.present
+    visible: shown
 
     Text {
         text: {

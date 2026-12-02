@@ -32,6 +32,16 @@ RowLayout {
         }
     }
 
+    // Opened from the keyboard: same place as on hover.
+    Connections {
+        target: OverviewService
+        function onOpenRequested(screenName) {
+            if (screenName !== root.barScreen?.name) return
+            const c = root.mapToItem(null, root.width / 2, 0)
+            PopoutService.open("workspaces", c.x, root.barScreen)
+        }
+    }
+
     Repeater {
         model: Hyprland.workspaces
 

@@ -20,7 +20,8 @@ QtObject {
         { key: "lock",       label: "Lock screen",       cmd: Paths.ipc("lock lock") },
         { key: "tools",      label: "Tools toolbar",     cmd: Paths.ipc("tools toggle") },
         { key: "scratchpad", label: "Scratchpad toggle", cmd: Paths.ipc("scratchpad toggle") },
-        { key: "keyboardLayout", label: "Next keyboard layout", cmd: Paths.ipc("keyboard next") }
+        { key: "keyboardLayout", label: "Next keyboard layout", cmd: Paths.ipc("keyboard next") },
+        { key: "overview",   label: "Workspace overview", cmd: Paths.ipc("overview toggle") }
     ]
 
     readonly property string _file: Paths.state("binds.generated.lua")

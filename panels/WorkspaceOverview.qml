@@ -1,8 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Widgets
-import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../theme"
 import "../services"
@@ -10,7 +8,8 @@ import "../widgets/shared"
 
 // Workspace overview: one cell per workspace on the bar's monitor, each a
 // scaled mini-screen showing live thumbnails of its windows (app icon
-// fallback). Click a cell to switch. Opens on hover of the bar workspace dots.
+// fallback). Click a cell to switch. Opens on hover of the bar workspace dots,
+// or with the keyboard from a shortcut (OverviewService), see "Keyboard" below.
 Item {
     id: root
 
@@ -94,6 +93,189 @@ Item {
         onTriggered: root._refresh()
     }
 
+    // ── Keyboard ──────────────────────────────────────────────────────────────
+    // Two levels: workspaces (the cells, screens included), then the windows of
+    // the selected cell. Selection is kept by key ("ws:<id>", "add", "mon:<name>")
+    // and window address, so it survives the periodic refresh.
+    readonly property bool keyboard: OverviewService.keyboard && PopoutService.currentName === "workspaces"
+    property string _level:  "ws"
+    property string _selKey: ""
+    property string _selWin: ""
+    focus: true
+
+    readonly property var _cells: {
+        const out = _wsList.map(w => ({ key: "ws:" + w.id, ws: w }))
+        out.push({ key: "add", ws: null })
+        for (const m of _otherMons) out.push({ key: "mon:" + m.name, ws: m.activeWorkspace, mon: m })
+        return out
+    }
+    readonly property int _selIdx: {
+        const i = _cells.findIndex(c => c.key === _selKey)
+        if (i >= 0) return i
+        const f = _cells.findIndex(c => c.ws && c.ws === hyprMon?.activeWorkspace)
+        return f >= 0 ? f : 0
+    }
+    readonly property string _curKey: _cells[_selIdx]?.key ?? ""
+
+    onKeyboardChanged: {
+        if (!keyboard) return
+        _level = "ws"; _selKey = ""; _selWin = ""
+        Qt.callLater(() => root.forceActiveFocus())
+    }
+
+    // Grid then screens row; up/down cross between them.
+    function _neighbour(i, dir) {
+        const n = _cells.length, g = _wsList.length + 1, c = Math.max(1, _cols)
+        switch (dir) {
+        case "left":  return i > 0 ? i - 1 : -1
+        case "right": return i < n - 1 ? i + 1 : -1
+        case "up":    return i >= g ? g - 1 : (i - c >= 0 ? i - c : -1)
+        case "down":
+            if (i >= g) return -1
+            if (i + c < g) return i + c
+            if (Math.floor(i / c) < Math.floor((g - 1) / c)) return g - 1
+            return n > g ? g : -1
+        }
+        return -1
+    }
+
+    // Windows of a cell with their geometry, in reading order.
+    function _windowsOf(cell) {
+        const tops = cell?.ws?.toplevels?.values ?? []
+        const out = []
+        for (const t of tops) {
+            const ipc = t.lastIpcObject ?? {}
+            if (!ipc.address || !ipc.at || !ipc.size) continue
+            out.push({ addr: ipc.address, x: ipc.at[0], y: ipc.at[1], w: ipc.size[0], h: ipc.size[1] })
+        }
+        out.sort((a, b) => a.x - b.x || a.y - b.y)
+        return out
+    }
+
+    // Nearest window in a direction; overlapping ones are reached with Tab.
+    function _stepWindow(dir) {
+        const wins = _windowsOf(_cells[_selIdx])
+        if (wins.length === 0) return
+        const cur = wins.find(w => w.addr === _selWin)
+        if (!cur) { _selWin = wins[0].addr; return }
+        const cx = cur.x + cur.w / 2, cy = cur.y + cur.h / 2
+        let best = null, bestScore = Infinity
+        for (const w of wins) {
+            if (w === cur) continue
+            const dx = w.x + w.w / 2 - cx, dy = w.y + w.h / 2 - cy
+            const along  = dir === "left" ? -dx : dir === "right" ? dx : dir === "up" ? -dy : dy
+            const across = (dir === "left" || dir === "right") ? Math.abs(dy) : Math.abs(dx)
+            if (along <= 0) continue
+            const score = along + 2 * across
+            if (score < bestScore) { bestScore = score; best = w }
+        }
+        if (best) _selWin = best.addr
+    }
+    function _cycleWindow(delta) {
+        const wins = _windowsOf(_cells[_selIdx])
+        if (wins.length === 0) return
+        const i = wins.findIndex(w => w.addr === _selWin)
+        _selWin = wins[((i < 0 ? 0 : i + delta) + wins.length) % wins.length].addr
+    }
+    function _enterWindows() {
+        const wins = _windowsOf(_cells[_selIdx])
+        if (wins.length === 0) return
+        const act = Hyprland.activeToplevel?.lastIpcObject?.address ?? ""
+        _selKey = _curKey
+        _selWin = wins.some(w => w.addr === act) ? act : wins[0].addr
+        _level = "win"
+    }
+
+    // Move the selected window to a neighbouring cell (or workspace id); the
+    // selection follows it.
+    function _moveSelected(cell, wsId) {
+        if (_selWin === "" || wsId === undefined || wsId === null) return
+        _moveWin(_selWin, wsId)
+        _selKey = cell && cell.key !== "add" ? cell.key : "ws:" + wsId
+    }
+    function _wsIdOf(cell) { return cell.key === "add" ? _nextWs : cell.ws?.id }
+
+    // Close first, then act: in keyboard mode the focus grab hands focus back
+    // to the previous window as it ends, which must not undo the switch.
+    function _finish(fn) {
+        OverviewService.close()
+        _after.fn = fn
+        _after.restart()
+    }
+    Timer {
+        id: _after
+        property var fn: null
+        interval: 50
+        onTriggered: { if (fn) fn(); fn = null }
+    }
+    function _activate() {
+        const cell = _cells[_selIdx]
+        if (_level === "win" && _selWin !== "") {
+            const addr = _selWin
+            _finish(() => Hyprland.dispatch('hl.dsp.focus({window = "address:' + addr + '"})'))
+        } else if (cell?.key === "add") {
+            const id = _nextWs
+            _finish(() => Hyprland.dispatch("hl.dsp.focus({workspace = " + id + "})"))
+        } else if (cell?.ws) {
+            const ws = cell.ws
+            _finish(() => ws.activate())
+        }
+    }
+
+    // Number row by physical key (AZERTY gives symbols there), keypad by key.
+    function _digit(e) {
+        if (e.nativeScanCode >= 10 && e.nativeScanCode <= 19) return (e.nativeScanCode - 9) % 10
+        if ((e.modifiers & Qt.KeypadModifier) && e.key >= Qt.Key_0 && e.key <= Qt.Key_9) return e.key - Qt.Key_0
+        return -1
+    }
+
+    Keys.onPressed: (e) => {
+        if (!root.keyboard) return
+        const shift = (e.modifiers & Qt.ShiftModifier) !== 0
+        const d = _digit(e)
+        if (d >= 0) {
+            const id = root._base + (d === 0 ? 10 : d)
+            if (!shift) _finish(() => Hyprland.dispatch("hl.dsp.focus({workspace = " + id + "})"))
+            else if (_level === "win") _moveSelected(_cells.find(c => c.key === "ws:" + id), id)
+            e.accepted = true
+            return
+        }
+        const dir = e.key === Qt.Key_Left ? "left" : e.key === Qt.Key_Right ? "right"
+                  : e.key === Qt.Key_Up ? "up" : e.key === Qt.Key_Down ? "down" : ""
+        if (dir !== "") {
+            if (_level === "ws") {
+                const n = _neighbour(_selIdx, dir)
+                if (n >= 0) _selKey = _cells[n].key
+            } else if (shift) {
+                const n = _neighbour(_selIdx, dir)
+                if (n >= 0) _moveSelected(_cells[n], _wsIdOf(_cells[n]))
+            } else {
+                _stepWindow(dir)
+            }
+            e.accepted = true
+            return
+        }
+        switch (e.key) {
+        case Qt.Key_Tab:
+            if (_level === "ws") _enterWindows(); else _cycleWindow(1)
+            break
+        case Qt.Key_Backtab:
+            if (_level === "win") _cycleWindow(-1)
+            break
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            _activate()
+            break
+        case Qt.Key_Escape:
+            if (_level === "win") { _level = "ws"; _selWin = "" }
+            else OverviewService.close()
+            break
+        default:
+            return
+        }
+        e.accepted = true
+    }
+
     implicitWidth:  _pad * 2 + Math.max(_col.implicitWidth, cellW)
     implicitHeight: _pad * 2 + _col.implicitHeight
 
@@ -127,15 +309,18 @@ Item {
                     required property var modelData          // HyprlandWorkspace
                     readonly property bool focused: modelData.focused
                     readonly property bool active:  modelData.active
+                    readonly property bool kbdSel: root.keyboard && root._curKey === "ws:" + modelData.id
                     property bool dropHover: false
+                    property bool hovered: false
 
                     width:  root.cellW
                     height: root.cellH
                     radius: ThemeManager.chipRadius
-                    color:  ThemeManager.surfaceContainer
-                    border.width: (focused || dropHover) ? 2 : 1
+                    color:  kbdSel ? ThemeManager.secondaryContainer
+                          : hovered ? ThemeManager.surfaceContainerHigh : ThemeManager.surfaceContainer
+                    border.width: (focused || dropHover || kbdSel) ? 2 : 1
                     border.color: dropHover ? ThemeManager.tertiary
-                                  : focused ? ThemeManager.primary
+                                  : (focused || kbdSel) ? ThemeManager.primary
                                             : Qt.rgba(ThemeManager.onSurface.r, ThemeManager.onSurface.g, ThemeManager.onSurface.b, 0.10)
                     clip: true
 
@@ -171,32 +356,14 @@ Item {
                             width:  _ok ? cell.width  * Math.max(0.04, Math.min(1, ipc.size[0] / _sw)) : 0
                             height: _ok ? cell.height * Math.max(0.04, Math.min(1, ipc.size[1] / _sh)) : 0
 
-                            Rectangle {
+                            // Live thumbnail (only the focused workspace renders reliably)
+                            WindowTile {
                                 anchors.fill: parent
                                 anchors.margins: 1
-                                radius: 3
-                                color: ThemeManager.surfaceContainerHigh
-                                border.width: 1
-                                border.color: Qt.rgba(ThemeManager.onSurface.r, ThemeManager.onSurface.g, ThemeManager.onSurface.b, 0.08)
-                                clip: true
-
-                                // App icon fallback (behind the thumbnail)
-                                AppIcon {
-                                    anchors.centerIn: parent
-                                    implicitSize: Math.max(12, Math.min(parent.width, parent.height) * 0.5)
-                                    source: AppService.iconForClass(winItem.ipc.class ?? "")
-                                    visible: !_thumb.hasContent
-                                }
-
-                                // Live thumbnail (only the focused workspace renders reliably)
-                                ScreencopyView {
-                                    id: _thumb
-                                    anchors.fill: parent
-                                    captureSource: winItem.modelData.wayland ?? null   // qmllint disable unresolved-type
-                                    live: root.visible && cell.focused
-                                    paintCursor: false
-                                    opacity: hasContent ? 1 : 0
-                                }
+                                toplevel: winItem.modelData.wayland ?? null
+                                appClass: winItem.ipc.class ?? ""
+                                live: root.visible && cell.focused
+                                selected: root.keyboard && root._level === "win" && root._selWin === (winItem.ipc.address ?? "")
                             }
 
                             // Drag to another cell to move the window; plain click
@@ -225,7 +392,7 @@ Item {
                                     if (root._dragging) _dragProxy.Drag.drop()
                                     root._dragAddr    = ""
                                     root._dragWayland = null
-                                    if (!_moved) { cell.modelData.activate(); PopoutService.close() }
+                                    if (!_moved) { const ws = cell.modelData; root._finish(() => ws.activate()) }
                                 }
                             }
                         }
@@ -250,9 +417,8 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onContainsMouseChanged: if (containsMouse) cell.color = ThemeManager.surfaceContainerHigh
-                                                else cell.color = ThemeManager.surfaceContainer
-                        onClicked: { cell.modelData.activate(); PopoutService.close() }
+                        onContainsMouseChanged: cell.hovered = containsMouse
+                        onClicked: { const ws = cell.modelData; root._finish(() => ws.activate()) }
                     }
                 }
             }
@@ -261,13 +427,16 @@ Item {
             Rectangle {
                 id: _addCell
                 property bool dropHover: false
+                readonly property bool kbdSel: root.keyboard && root._curKey === "add"
                 width:  root.cellW
                 height: root.cellH
                 radius: ThemeManager.chipRadius
-                color:  (_addMa.containsMouse || dropHover) ? ThemeManager.surfaceContainerHigh : ThemeManager.surfaceContainer
-                border.width: dropHover ? 2 : 1
+                color:  kbdSel ? ThemeManager.secondaryContainer
+                      : (_addMa.containsMouse || dropHover) ? ThemeManager.surfaceContainerHigh : ThemeManager.surfaceContainer
+                border.width: (dropHover || kbdSel) ? 2 : 1
                 border.color: dropHover ? ThemeManager.tertiary
-                                        : Qt.rgba(ThemeManager.primary.r, ThemeManager.primary.g, ThemeManager.primary.b, 0.35)
+                            : kbdSel ? ThemeManager.primary
+                                     : Qt.rgba(ThemeManager.primary.r, ThemeManager.primary.g, ThemeManager.primary.b, 0.35)
 
                 // Drop a window here → move it to a brand-new workspace
                 DropArea {
@@ -306,8 +475,8 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        Hyprland.dispatch("hl.dsp.focus({workspace = " + root._nextWs + "})")
-                        PopoutService.close()
+                        const id = root._nextWs
+                        root._finish(() => Hyprland.dispatch("hl.dsp.focus({workspace = " + id + "})"))
                     }
                 }
             }
@@ -335,6 +504,20 @@ Item {
                 }
             }
         }
+
+        Text {
+            visible: root.keyboard
+            text: root._level === "ws"
+                ? "Arrows select · Tab windows · Enter go · 1-0 workspace · Esc close"
+                : "Arrows select · Shift+arrow or Shift+1-0 move · Enter focus · Esc back"
+            color: ThemeManager.onSurfaceVariant
+            font.family: ThemeManager.fontFamily
+            font.pixelSize: ThemeManager.fontSizeSm
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+            Layout.topMargin: ThemeManager.spacing
+        }
     }
 
     // Cell representing another monitor's active workspace: shows its windows,
@@ -349,15 +532,19 @@ Item {
         readonly property real _lh: ipc.height ? ipc.height / _scale : 1
         readonly property real _mx: ipc.x ?? 0
         readonly property real _my: ipc.y ?? 0
+        readonly property bool kbdSel: root.keyboard && root._curKey === "mon:" + (mon?.name ?? "")
         property bool dropHover: false
+        property bool hovered: false
 
         height: root.cellH
         width:  Math.round(root.cellH * (_lh > 0 ? _lw / _lh : 1.6))
         radius: ThemeManager.chipRadius
-        color:  ThemeManager.surfaceContainer
-        border.width: dropHover ? 2 : 1
+        color:  kbdSel ? ThemeManager.secondaryContainer
+              : hovered ? ThemeManager.surfaceContainerHigh : ThemeManager.surfaceContainer
+        border.width: (dropHover || kbdSel) ? 2 : 1
         border.color: dropHover ? ThemeManager.tertiary
-                                : Qt.rgba(ThemeManager.onSurface.r, ThemeManager.onSurface.g, ThemeManager.onSurface.b, 0.10)
+                    : kbdSel ? ThemeManager.primary
+                             : Qt.rgba(ThemeManager.onSurface.r, ThemeManager.onSurface.g, ThemeManager.onSurface.b, 0.10)
         clip: true
 
         DropArea {
@@ -387,28 +574,13 @@ Item {
                 width:  _ok ? sc.width  * Math.max(0.04, Math.min(1, wipc.size[0] / sc._lw)) : 0
                 height: _ok ? sc.height * Math.max(0.04, Math.min(1, wipc.size[1] / sc._lh)) : 0
 
-                Rectangle {
+                WindowTile {
                     anchors.fill: parent
                     anchors.margins: 1
-                    radius: 3
-                    color: ThemeManager.surfaceContainerHigh
-                    border.width: 1
-                    border.color: Qt.rgba(ThemeManager.onSurface.r, ThemeManager.onSurface.g, ThemeManager.onSurface.b, 0.08)
-                    clip: true
-                    AppIcon {
-                        anchors.centerIn: parent
-                        implicitSize: Math.max(12, Math.min(parent.width, parent.height) * 0.5)
-                        source: AppService.iconForClass(scWin.wipc.class ?? "")
-                        visible: !_scThumb.hasContent
-                    }
-                    ScreencopyView {
-                        id: _scThumb
-                        anchors.fill: parent
-                        captureSource: scWin.modelData.wayland ?? null   // qmllint disable unresolved-type
-                        live: root.visible
-                        paintCursor: false
-                        opacity: hasContent ? 1 : 0
-                    }
+                    toplevel: scWin.modelData.wayland ?? null
+                    appClass: scWin.wipc.class ?? ""
+                    live: root.visible
+                    selected: root.keyboard && root._level === "win" && root._selWin === (scWin.wipc.address ?? "")
                 }
 
                 // Drag to another cell/screen to move; plain click focuses this screen.
@@ -435,7 +607,7 @@ Item {
                         if (root._dragging) _dragProxy.Drag.drop()
                         root._dragAddr    = ""
                         root._dragWayland = null
-                        if (!_moved && sc.aws) { sc.aws.activate(); PopoutService.close() }
+                        if (!_moved && sc.aws) { const ws = sc.aws; root._finish(() => ws.activate()) }
                     }
                 }
             }
@@ -461,8 +633,8 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onContainsMouseChanged: sc.color = containsMouse ? ThemeManager.surfaceContainerHigh : ThemeManager.surfaceContainer
-            onClicked: { if (sc.aws) sc.aws.activate(); PopoutService.close() }
+            onContainsMouseChanged: sc.hovered = containsMouse
+            onClicked: { const ws = sc.aws; root._finish(() => { if (ws) ws.activate() }) }
         }
     }
 
@@ -477,30 +649,15 @@ Item {
         Drag.hotSpot.x: width / 2
         Drag.hotSpot.y: height / 2
 
-        Rectangle {
+        WindowTile {
             anchors.fill: parent
             radius: 6
-            color: ThemeManager.surfaceContainerHigh
-            border.width: 2
-            border.color: ThemeManager.primary
             opacity: 0.97
-            clip: true
-
-            AppIcon {
-                anchors.centerIn: parent
-                implicitSize: 32
-                source: AppService.iconForClass(root._dragClass)
-                visible: !_proxyThumb.hasContent
-            }
-            ScreencopyView {
-                id: _proxyThumb
-                anchors.fill: parent
-                anchors.margins: 2
-                captureSource: root._dragWayland   // qmllint disable unresolved-type
-                live: root._dragging
-                paintCursor: false
-                opacity: hasContent ? 1 : 0
-            }
+            toplevel: root._dragWayland
+            appClass: root._dragClass
+            live: root._dragging
+            selected: true
+            iconSize: 32
         }
     }
 }

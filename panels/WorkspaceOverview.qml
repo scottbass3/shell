@@ -33,12 +33,29 @@ Item {
     readonly property int _base: WorkspaceService.base(hyprMon)
     function _localNum(id) { return WorkspaceService.localNum(id, hyprMon) }
 
+    // Monitor whose range holds `wsId` when that workspace doesn't exist yet:
+    // Hyprland would create it on the window's or the focused monitor instead.
+    function _homeFor(wsId) {
+        if ((Hyprland.workspaces?.values ?? []).some(w => w.id === wsId)) return ""
+        const home = (Hyprland.monitors?.values ?? []).find(mon => WorkspaceService.inRange(wsId, mon))
+        return home?.name ?? ""
+    }
+
     // Move a window to a workspace without stealing focus / warping the cursor.
     function _moveWin(addr, wsId) {
         if (addr === "") return
         const a = Hyprland.activeToplevel
         const prev = (a && a.lastIpcObject) ? (a.lastIpcObject.address || "") : ""
-        Hyprland.dispatch('hl.dsp.exec_cmd("' + Paths.script("movewin.sh") + ' ' + addr + ' ' + wsId + ' ' + prev + '")')
+        Quickshell.execDetached([Paths.script("movewin.sh"), addr, String(wsId), prev, _homeFor(wsId)])
+    }
+
+    // Switch to a workspace of this monitor, creating it here if needed.
+    function _goTo(wsId) {
+        const cmds = []
+        const home = _homeFor(wsId)
+        if (home !== "" && home !== Hyprland.focusedMonitor?.name) cmds.push('dispatch hl.dsp.focus({monitor = "' + home + '"})')
+        cmds.push('dispatch hl.dsp.focus({workspace = ' + wsId + '})')
+        Quickshell.execDetached(["hyprctl", "--batch", cmds.join(" ; ")])
     }
 
     // Next free workspace in this monitor's range (max existing + 1, capped).
@@ -115,7 +132,10 @@ Item {
         const f = _cells.findIndex(c => c.ws && c.ws === hyprMon?.activeWorkspace)
         return f >= 0 ? f : 0
     }
-    readonly property string _curKey: _cells[_selIdx]?.key ?? ""
+    // The selected window was just moved to a workspace that doesn't show yet:
+    // until it does, no cell is selected and moves are held back.
+    readonly property bool _pending: _level === "win" && _selKey !== "" && !_cells.some(c => c.key === _selKey)
+    readonly property string _curKey: _pending ? _selKey : (_cells[_selIdx]?.key ?? "")
 
     onKeyboardChanged: {
         if (!keyboard) return
@@ -210,12 +230,14 @@ Item {
     }
     function _activate() {
         const cell = _cells[_selIdx]
-        if (_level === "win" && _selWin !== "") {
+        // While pending, the window is on its way to a workspace not listed yet.
+        const winOk = _selWin !== "" && (_pending || _windowsOf(cell).some(w => w.addr === _selWin))
+        if (_level === "win" && winOk) {
             const addr = _selWin
             _finish(() => Hyprland.dispatch('hl.dsp.focus({window = "address:' + addr + '"})'))
         } else if (cell?.key === "add") {
             const id = _nextWs
-            _finish(() => Hyprland.dispatch("hl.dsp.focus({workspace = " + id + "})"))
+            _finish(() => root._goTo(id))
         } else if (cell?.ws) {
             const ws = cell.ws
             _finish(() => ws.activate())
@@ -224,6 +246,7 @@ Item {
 
     // Number row by physical key (AZERTY gives symbols there), keypad by key.
     function _digit(e) {
+        if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return -1
         if (e.nativeScanCode >= 10 && e.nativeScanCode <= 19) return (e.nativeScanCode - 9) % 10
         if ((e.modifiers & Qt.KeypadModifier) && e.key >= Qt.Key_0 && e.key <= Qt.Key_9) return e.key - Qt.Key_0
         return -1
@@ -233,15 +256,17 @@ Item {
         if (!root.keyboard) return
         const shift = (e.modifiers & Qt.ShiftModifier) !== 0
         const d = _digit(e)
+        const dir = e.key === Qt.Key_Left ? "left" : e.key === Qt.Key_Right ? "right"
+                  : e.key === Qt.Key_Up ? "up" : e.key === Qt.Key_Down ? "down" : ""
+        const nav = d >= 0 ? shift : (dir !== "" || e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab)
+        if (_pending && nav) { e.accepted = true; return }
         if (d >= 0) {
             const id = root._base + (d === 0 ? 10 : d)
-            if (!shift) _finish(() => Hyprland.dispatch("hl.dsp.focus({workspace = " + id + "})"))
+            if (!shift) _finish(() => root._goTo(id))
             else if (_level === "win") _moveSelected(_cells.find(c => c.key === "ws:" + id), id)
             e.accepted = true
             return
         }
-        const dir = e.key === Qt.Key_Left ? "left" : e.key === Qt.Key_Right ? "right"
-                  : e.key === Qt.Key_Up ? "up" : e.key === Qt.Key_Down ? "down" : ""
         if (dir !== "") {
             if (_level === "ws") {
                 const n = _neighbour(_selIdx, dir)
@@ -476,7 +501,7 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         const id = root._nextWs
-                        root._finish(() => Hyprland.dispatch("hl.dsp.focus({workspace = " + id + "})"))
+                        root._finish(() => root._goTo(id))
                     }
                 }
             }

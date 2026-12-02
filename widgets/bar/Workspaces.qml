@@ -16,7 +16,6 @@ RowLayout {
 
     readonly property bool _hideSpecial: SettingsService.get("bar.workspaces.hideSpecial", true)
     readonly property bool _numbers:     SettingsService.get("bar.workspaces.numbers", false)
-    readonly property int  _base:        hyprMonitor ? hyprMonitor.id * 10 : 0
 
     // Hover anywhere over the dots → open the workspace overview popout,
     // anchored to the row's horizontal centre.
@@ -75,7 +74,7 @@ RowLayout {
                 id: numText
                 visible: root._numbers
                 anchors.centerIn: parent
-                text: modelData.id >= 0 ? (modelData.id - root._base) : "S"
+                text: modelData.id < 0 ? "S" : WorkspaceService.localNum(modelData.id, root.hyprMonitor)
                 color: parent._accent
                 opacity: isActive ? 1.0 : 0.6
                 font.family: ThemeManager.fontFamily

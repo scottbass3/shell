@@ -29,3 +29,4 @@ singleton ClipboardService 1.0 ClipboardService.qml
 singleton GreeterSyncService 1.0 GreeterSyncService.qml
 singleton KeyboardService 1.0 KeyboardService.qml
 singleton UpdateService 1.0 UpdateService.qml
+singleton WorkspaceService 1.0 WorkspaceService.qml

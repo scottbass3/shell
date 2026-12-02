@@ -80,18 +80,17 @@ ShellRoot {
     }
 
     // Per-monitor workspaces:  qs ipc call ws go <n> <switch|move>
-    // Monitor k owns workspaces k*10+1 .. k*10+10, so every screen has its own
-    // "1..10". switch uses the focused monitor; move uses the active window's
-    // monitor (keeps it on its own screen). Replaces scripts/hypr/ws.sh.
+    // Monitor k owns workspaces k*10+1 .. k*10+10 (WorkspaceService), so every
+    // screen has its own "1..10". switch uses the focused monitor; move uses the
+    // active window's monitor (keeps it on its own screen). Replaces scripts/hypr/ws.sh.
     IpcHandler {
         target: "ws"
         function go(n: string, action: string): void {
             const N = parseInt(n); if (isNaN(N)) return
             const useWin = action === "move" && Hyprland.activeToplevel && Hyprland.activeToplevel.monitor
             const mon = useWin ? Hyprland.activeToplevel.monitor : Hyprland.focusedMonitor
-            const monid   = mon ? mon.id   : 0
             const monname = mon ? mon.name : ""
-            const ws = monid * 10 + N
+            const ws = WorkspaceService.base(mon) + N
             // Pin the target workspace to its home monitor (fixes drift); harmless
             // if it doesn't exist yet — focus/move below creates it correctly.
             if (monname !== "")
@@ -106,7 +105,7 @@ ShellRoot {
             const d = parseInt(delta); if (isNaN(d)) return
             const mon = Hyprland.focusedMonitor
             const cur = mon?.activeWorkspace?.id ?? 0
-            const n = cur - (mon ? mon.id : 0) * 10 + d
+            const n = cur - WorkspaceService.base(mon) + d
             if (n >= 1 && n <= 10) go(String(n), action)
         }
     }

@@ -29,12 +29,10 @@ Item {
     readonly property int cellW:   Math.round(cellH * _aspect)
     readonly property int _cols:   Math.min(_wsList.length + 1, 3)   // +1 for the add cell
 
-    // Per-monitor workspace numbering: eDP-1 = 1-10 (base 0), HDMI-A-1 = 11-20
-    // (base 10). The bar/overview show the local number (id - base).
-    readonly property int _base: hyprMon ? hyprMon.id * 10 : 0
-    // A workspace outside this monitor's range (made by Hyprland itself, e.g. at
-    // startup) keeps its real id rather than a negative or >10 local number.
-    function _localNum(id) { return id > _base && id <= _base + 10 ? id - _base : id }
+    // Per-monitor workspace numbering (WorkspaceService): the overview shows the
+    // local number, or the real id for a workspace outside this monitor's range.
+    readonly property int _base: WorkspaceService.base(hyprMon)
+    function _localNum(id) { return WorkspaceService.localNum(id, hyprMon) }
 
     // Move a window to a workspace without stealing focus / warping the cursor.
     function _moveWin(addr, wsId) {
@@ -45,10 +43,13 @@ Item {
     }
 
     // Next free workspace in this monitor's range (max existing + 1, capped).
+    // Only in-range ids count: a workspace kept from another range (e.g. 11 and
+    // 12 after unplugging a screen) must not push the target onto an existing one.
     readonly property int _nextWs: {
         let m = _base
         const l = _wsList
-        for (let i = 0; i < l.length; i++) if (l[i].id > m) m = l[i].id
+        for (let i = 0; i < l.length; i++)
+            if (WorkspaceService.inRange(l[i].id, hyprMon) && l[i].id > m) m = l[i].id
         return Math.min(m + 1, _base + 10)
     }
     readonly property int _gap:    ThemeManager.spacing

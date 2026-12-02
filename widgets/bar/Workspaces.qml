@@ -16,7 +16,7 @@ RowLayout {
 
     readonly property bool _hideSpecial: SettingsService.get("bar.workspaces.hideSpecial", true)
     readonly property bool _numbers:     SettingsService.get("bar.workspaces.numbers", false)
-    
+
     // Hover anywhere over the dots → open the workspace overview popout,
     // anchored to the row's horizontal centre.
     HoverHandler {

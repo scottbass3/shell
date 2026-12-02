@@ -33,7 +33,12 @@ ShellRoot {
         uniqueScreens = result
     }
 
-    Component.onCompleted: _rebuildScreens()
+    Component.onCompleted: {
+        _rebuildScreens()
+        // Singletons start on first use: create WorkspaceService here so its
+        // startup fallback runs even without a workspaces widget in the bar.
+        void WorkspaceService
+    }
 
     // Started with the shell so the login screen copy follows theme changes.
     readonly property bool _greeterSync: GreeterSyncService.enabled

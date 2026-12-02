@@ -102,7 +102,7 @@ Item {
 
         Text {
             id: _title
-            text: "Espaces de travail"
+            text: "Workspaces"
             color: ThemeManager.onSurfaceVariant
             font.family: ThemeManager.fontFamily
             font.pixelSize: ThemeManager.fontSizeSm
@@ -290,7 +290,7 @@ Item {
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "Espace " + root._localNum(root._nextWs)
+                        text: "Workspace " + root._localNum(root._nextWs)
                         color: ThemeManager.onSurfaceVariant
                         font.family: ThemeManager.fontFamily
                         font.pixelSize: ThemeManager.fontSizeSm
@@ -313,7 +313,7 @@ Item {
         // ── Screens: other monitors (their active workspace only) ─────────────
         Text {
             visible: root._otherMons.length > 0
-            text: "Écrans"
+            text: "Screens"
             color: ThemeManager.onSurfaceVariant
             font.family: ThemeManager.fontFamily
             font.pixelSize: ThemeManager.fontSizeSm

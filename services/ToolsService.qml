@@ -40,11 +40,30 @@ QtObject {
     property bool   _committing: false
 
     // Keyboard + focus restore handled by MainWindow's HyprlandFocusGrab.
-    function toggle() { if (open || wpOpen) close(); else openKbd() }
-    function openKbd() { screenName = Hyprland.focusedMonitor?.name ?? ""; open = true; wpOpen = false; selected = 0 }
+    // Super+R closes the tools on the focused screen; open on another screen,
+    // they move to the focused one instead of needing a second press.
+    function toggle() {
+        if ((open || wpOpen) && screenName === _focusedName()) close(); else openKbd()
+    }
+    function openKbd() { screenName = _focusedName(); open = true; wpOpen = false; selected = 0 }
     // Mouse mode: the picker opens on the screen whose rail was clicked.
     function openPicker(name) { screenName = name; wpOpen = true; WallpaperService.refresh() }
     function close()   { open = false; wpOpen = false }
+
+    // Focused monitor, else the first screen (no focused monitor yet at startup),
+    // so the tools never open on a name no MainWindow matches.
+    function _focusedName() {
+        return Hyprland.focusedMonitor?.name ?? (Quickshell.screens[0]?.name ?? "")
+    }
+    // The screen the tools are open on went away: close them rather than leave
+    // them open with nothing shown.
+    property Connections _screens: Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (!(root.open || root.wpOpen)) return
+            if (!Quickshell.screens.some(s => s.name === root.screenName)) root.close()
+        }
+    }
 
     // ── Wallpaper preview lifecycle ───────────────────────────────────────────
     onWpOpenChanged: {

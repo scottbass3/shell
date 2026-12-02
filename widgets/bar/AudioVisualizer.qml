@@ -12,7 +12,10 @@ Item {
     readonly property int maxH: 16
 
     // Hidden while cava isn't delivering frames (missing capture source…).
-    visible: CavaService.barActive && CavaService.producing
+    // Parents bind to `shown`, not `visible`: `visible` also reads false while
+    // an ancestor is hidden, so it could never bring a hidden parent back.
+    readonly property bool shown: CavaService.barActive && CavaService.producing
+    visible: shown
 
     // Average cava's bars into `count` groups, then lift quiet levels (sqrt) so
     // speech in a call still shows on a 16 px strip.

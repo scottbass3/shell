@@ -23,6 +23,8 @@ Item {
 
     // Active dashboard tab ("home" bento | "media" player)
     property string tab: "home"
+    // Monitor of the MainWindow holding this dashboard (set by its Loader).
+    property string screenName: ""
     property bool   _playerMenu: false
     property real   _pmX:   0      // dropdown-button centre x (root coords)
     property real   _pmTop: 0      // dropdown-button top y (root coords)
@@ -57,6 +59,9 @@ Item {
     property string _confirmAction: ""
     Connections {
         target: PopoutService
+        function onDashboardTabRequested(tab, screen) {
+            if (screen?.name === root.screenName) root.tab = tab
+        }
         function onCurrentNameChanged() {
             if (PopoutService.currentName !== "dashboard") { root._confirmAction = ""; root.calSelectedDate = ""; root.qsKey = ""; root.tab = "home"; root._playerMenu = false }
         }

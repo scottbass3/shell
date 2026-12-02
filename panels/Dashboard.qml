@@ -339,7 +339,7 @@ Item {
         // player is actually playing.
         Binding {
             target: CavaService
-            property: "active"
+            property: "mediaActive"
             value: _mediaView.visible && MprisService.playing
         }
         // Poll the YouTube Music companion server only while the media tab is open.
@@ -397,7 +397,7 @@ Item {
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 3; radius: 1.5
-                            height: 3 + (CavaService.active ? (CavaService.levels[index] || 0) : 0) * _artBox._maxBar
+                            height: 3 + (CavaService.mediaActive ? (CavaService.levels[index] || 0) : 0) * _artBox._maxBar
                             y: -(_artBox._ring + height)
                             color: ThemeManager.primary
                             opacity: 0.85

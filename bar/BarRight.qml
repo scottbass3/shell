@@ -14,18 +14,25 @@ RowLayout {
     // Status row (network/bt/mic/audio/battery) is an opt-in group.
     readonly property bool _showStatus: SettingsService.get("bar.widgets.status", true)
 
+    // ── Audio visualizer (sets its own visibility) ────────────────────────
+    AudioVisualizer { id: _viz; Layout.alignment: Qt.AlignVCenter }
+    // Dropped when the tray is empty: the status row brings its own.
+    BarSeparator    { visible: _viz.visible && _tray.shown; Layout.alignment: Qt.AlignVCenter }
+
     // ── Tray ──────────────────────────────────────────────────────────────
     Tray {
+        id: _tray
         barScreen:        root.barScreen   // hide list + special-ws map come from Settings → Tray
         Layout.alignment: Qt.AlignVCenter
     }
 
     // ── Package updates (sets its own visibility) ─────────────────────────
-    BarSeparator { visible: _updates.shown; Layout.alignment: Qt.AlignVCenter }
+    // Only when something stands before it (tray icons or the visualizer).
+    BarSeparator { visible: _updates.shown && (_tray.shown || _viz.visible); Layout.alignment: Qt.AlignVCenter }
     Updates      { id: _updates; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
 
     // ── Keyboard layout (sets its own visibility) ─────────────────────────
-    BarSeparator   { visible: _kbd.shown; Layout.alignment: Qt.AlignVCenter }
+    BarSeparator   { visible: _kbd.shown && (_tray.shown || _viz.visible || _updates.shown); Layout.alignment: Qt.AlignVCenter }
     KeyboardLayout { id: _kbd; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
 
     BarSeparator { visible: root._showStatus; Layout.alignment: Qt.AlignVCenter }

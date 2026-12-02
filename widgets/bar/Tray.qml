@@ -55,6 +55,9 @@ RowLayout {
     // { name, icon (freedesktop name or path), action: "run"|"ws", value }.
     readonly property var _custom: SettingsService.get("tray.custom", [])
 
+    // False when no icon is shown, so neighbours can drop their separator.
+    readonly property bool shown: _items.length + _custom.length > 0
+
     function _runEntry(e) {
         if (e.action === "ws")
             Hyprland.dispatch('hl.dsp.workspace.toggle_special("' + String(e.value) + '")')

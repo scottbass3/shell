@@ -50,6 +50,10 @@ PanelWindow {
 
     readonly property int _popoutMaxHeight: 420
 
+    // Workspace overview opened from the keyboard (OverviewService).
+    readonly property bool _overviewKbd: OverviewService.keyboard && _popoutOpen
+        && PopoutService.currentName === "workspaces"
+
     // Caelestia pattern: single container whose width+height animate to the
     // active panel's natural size. Content cross-fades + scales, centred.
     readonly property real _targetPopoutWidth: {
@@ -183,8 +187,15 @@ PanelWindow {
     // hover never grabs. Network/bluetooth text entry is its own PopupWindow.
     readonly property bool _layerWantsKbd: ToolsService.open || ToolsService.wpOpen
         || root._launcherActive || root._clipActive || PopoutService.textActive
+        || root._overviewKbd
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    HyprlandFocusGrab { windows: [root]; active: root._layerWantsKbd }
+    HyprlandFocusGrab {
+        windows: [root]
+        active: root._layerWantsKbd
+        // A click on another screen or window ends the grab: the overview has no
+        // keyboard left then, so close it.
+        onCleared: if (root._overviewKbd) OverviewService.close()
+    }
 
     // Animated current width + height (notch nub ↔ rail), kept vertically centred
     property real _toolsW: _toolsShow ? _toolsRailW : _toolsNotchW
@@ -229,11 +240,12 @@ PanelWindow {
             width:  root._popoutOpen ? root._popoutWidth : 0
             height: root._popoutOpen ? Math.ceil(root._popoutHeight) : 0
         }
-        // Full-screen dismiss region when tray menu is pinned open
+        // Full-screen dismiss region when tray menu is pinned open, or the
+        // overview is open from the keyboard
         Region {
             x: 0; y: 0
-            width:  root._trayMenuPinned ? root.width  : 0
-            height: root._trayMenuPinned ? root.height : 0
+            width:  (root._trayMenuPinned || root._overviewKbd) ? root.width  : 0
+            height: (root._trayMenuPinned || root._overviewKbd) ? root.height : 0
         }
         // Tools notch / rail — reach the actual screen edge so pushing the mouse
         // into the border deploys it. (Width includes the border strip.)
@@ -272,11 +284,11 @@ PanelWindow {
         }
     }
 
-    // ── Tray menu dismiss overlay ─────────────────────────────────────────────
-    // Full-screen, z-below popout. Catches clicks outside the menu to close it.
+    // ── Tray menu / keyboard overview dismiss overlay ─────────────────────────
+    // Full-screen, z-below popout. Catches clicks outside the popout to close it.
     MouseArea {
         anchors.fill: parent
-        visible:      root._trayMenuPinned
+        visible:      root._trayMenuPinned || root._overviewKbd
         z:            0
         onClicked:    PopoutService.close()
     }
@@ -635,6 +647,7 @@ PanelWindow {
             anchors.centerIn: parent
             source: "panels/WorkspaceOverview.qml"
             readonly property bool _active: PopoutService.currentName === "workspaces"
+            focus: root._overviewKbd
             enabled: _active
             visible: _active || opacity > 0
             opacity: _active ? 1 : 0

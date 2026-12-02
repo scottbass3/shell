@@ -30,3 +30,4 @@ singleton GreeterSyncService 1.0 GreeterSyncService.qml
 singleton KeyboardService 1.0 KeyboardService.qml
 singleton UpdateService 1.0 UpdateService.qml
 singleton WorkspaceService 1.0 WorkspaceService.qml
+singleton OverviewService 1.0 OverviewService.qml

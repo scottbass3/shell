@@ -201,6 +201,14 @@ ShellRoot {
     // Custom session lock (WlSessionLock) — see LockScreen.qml
     LockScreen {}
 
+    // Workspace overview with the keyboard:  qs ipc call overview toggle
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { OverviewService.toggle() }
+        function open():   void { OverviewService.open() }
+        function close():  void { OverviewService.close() }
+    }
+
     // External lock trigger:  qs ipc call lock lock
     IpcHandler {
         target: "lock"

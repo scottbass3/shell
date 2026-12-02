@@ -71,6 +71,13 @@ merge into a rounded screen frame.
   - Bar widgets, tray, tools, weather and a list of optional dependencies.
 - **Per-monitor workspaces**: each screen gets its own workspaces 1 to 10,
   with Super+N to switch and Super+Shift+N to move the active window.
+- **Workspace overview**: hover the bar's workspace dots to see every
+  workspace of the screen with live window thumbnails; click to switch, drag
+  a window to move it. Bind "Workspace overview" in Settings → Keybindings (or
+  call `ipc call overview toggle`) to use it from the keyboard: arrows select a
+  workspace, Tab goes into its windows, Enter switches or focuses, 1 to 0 jump
+  to a workspace, Shift with an arrow or a number moves the selected window,
+  Escape goes back or closes.
 
 ## Requirements
 

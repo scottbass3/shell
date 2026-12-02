@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import "."
 import "../theme"
 
@@ -15,6 +16,10 @@ QtObject {
     property bool wpOpen:     false   // wallpaper picker open
     property int  selected:   0       // highlighted rail button (keyboard)
     property int  wpSelected: 0       // highlighted wallpaper (keyboard)
+    // Monitor the rail / picker is open on. Each screen has its own MainWindow,
+    // and only that one may show them and grab the keyboard: two focus grabs at
+    // once cancel each other and close the picker under the mouse.
+    property string screenName: ""
 
     // User tools + the built-in wallpaper button.
     readonly property var  customTools: SettingsService.get("tools.custom", [])
@@ -35,9 +40,30 @@ QtObject {
     property bool   _committing: false
 
     // Keyboard + focus restore handled by MainWindow's HyprlandFocusGrab.
-    function toggle() { if (open || wpOpen) close(); else openKbd() }
-    function openKbd() { open = true; wpOpen = false; selected = 0 }
+    // Super+R closes the tools on the focused screen; open on another screen,
+    // they move to the focused one instead of needing a second press.
+    function toggle() {
+        if ((open || wpOpen) && screenName === _focusedName()) close(); else openKbd()
+    }
+    function openKbd() { screenName = _focusedName(); open = true; wpOpen = false; selected = 0 }
+    // Mouse mode: the picker opens on the screen whose rail was clicked.
+    function openPicker(name) { screenName = name; wpOpen = true; WallpaperService.refresh() }
     function close()   { open = false; wpOpen = false }
+
+    // Focused monitor, else the first screen (no focused monitor yet at startup),
+    // so the tools never open on a name no MainWindow matches.
+    function _focusedName() {
+        return Hyprland.focusedMonitor?.name ?? (Quickshell.screens[0]?.name ?? "")
+    }
+    // The screen the tools are open on went away: close them rather than leave
+    // them open with nothing shown.
+    property Connections _screens: Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (!(root.open || root.wpOpen)) return
+            if (!Quickshell.screens.some(s => s.name === root.screenName)) root.close()
+        }
+    }
 
     // ── Wallpaper preview lifecycle ───────────────────────────────────────────
     onWpOpenChanged: {

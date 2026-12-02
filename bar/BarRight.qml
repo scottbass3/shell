@@ -32,7 +32,7 @@ RowLayout {
     Updates      { id: _updates; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
 
     // ── Keyboard layout (sets its own visibility) ─────────────────────────
-    BarSeparator   { visible: _kbd.shown && (_tray.shown || _viz.visible || _updates.shown); Layout.alignment: Qt.AlignVCenter }
+    BarSeparator   { visible: _kbd.shown && (_tray.shown || _media.shown || _updates.shown); Layout.alignment: Qt.AlignVCenter }
     KeyboardLayout { id: _kbd; barScreen: root.barScreen; Layout.alignment: Qt.AlignVCenter }
 
     BarSeparator { visible: root._showStatus; Layout.alignment: Qt.AlignVCenter }

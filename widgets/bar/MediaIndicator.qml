@@ -15,7 +15,7 @@ Item {
     readonly property bool _track:   _mediaOn && MprisService.hasPlayer
 
     // Other items bind to this, not to `visible` (see Updates.qml).
-    readonly property bool shown: _viz.visible || _track
+    readonly property bool shown: _viz.shown || _track
     visible: shown
 
     // Hidden under the cursor, the HoverHandler may never report the exit, which
@@ -25,6 +25,20 @@ Item {
         PopoutService.widgetHovered = false
         if (PopoutService.currentName === "dashboard"
             && PopoutService.anchorScreen?.name === root.barScreen?.name) PopoutService.close()
+    }
+
+    // Centred like when the clock opens it: PopoutService remembers the last
+    // position per panel, so opening it here would move the clock's dashboard
+    // too. The media tab is only requested when the dashboard opens from here:
+    // one already open (from the clock) keeps its tab.
+    function _openDashboard(pin) {
+        const win = root.Window.window
+        const x = win ? win.width / 2 : root.mapToItem(null, root.width / 2, 0).x
+        const wasOpen = PopoutService.currentName === "dashboard"
+                        && PopoutService.anchorScreen?.name === root.barScreen?.name
+        PopoutService.open("dashboard", x, root.barScreen)
+        if (pin) PopoutService.pinned = true
+        if (!wasOpen) PopoutService.requestDashboardTab("media", root.barScreen)
     }
 
     implicitWidth:  _row.implicitWidth
@@ -54,19 +68,23 @@ Item {
 
             HoverHandler {
                 id: _hover
+                cursorShape: Qt.PointingHandCursor
                 onHoveredChanged: {
                     if (hovered) {
-                        // Centred like when the clock opens it: PopoutService
-                        // remembers the last position per panel, so opening it
-                        // here would move the clock's dashboard too.
-                        const win = root.Window.window
-                        PopoutService.open("dashboard", win ? win.width / 2 : root.mapToItem(null, root.width / 2, 0).x, root.barScreen)
-                        // After open(), so the dashboard on this screen picks it up.
-                        PopoutService.dashboardTab = "media"
+                        root._openDashboard(false)
                         PopoutService.widgetHovered = true
                     } else {
                         PopoutService.widgetHovered = false
                     }
+                }
+            }
+            // A click keeps it open (for the long way from the title to the
+            // centred dashboard on a wide screen); a second click closes it.
+            TapHandler {
+                onTapped: {
+                    if (PopoutService.pinned && PopoutService.currentName === "dashboard"
+                        && PopoutService.anchorScreen?.name === root.barScreen?.name) PopoutService.close()
+                    else root._openDashboard(true)
                 }
             }
         }

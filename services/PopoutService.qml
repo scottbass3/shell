@@ -23,9 +23,10 @@ QtObject {
     // keys reach the field and window focus is restored when it closes.
     property bool textActive: false
 
-    // Dashboard tab to show ("media"…), set right after opening it. Every screen
-    // has a dashboard: the one on anchorScreen switches to it and clears it.
-    property string dashboardTab: ""
+    // One-shot request for the dashboard tab ("media"…), sent right after
+    // opening it. Every screen has a dashboard: only the one on `screen` acts.
+    signal dashboardTabRequested(string tab, var screen)
+    function requestDashboardTab(tab, screen) { dashboardTabRequested(tab, screen) }
 
     // Arbitrary per-popup payload (e.g. QsMenuHandle for tray menus)
     property var menuHandle: null

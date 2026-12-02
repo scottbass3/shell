@@ -59,11 +59,8 @@ Item {
     property string _confirmAction: ""
     Connections {
         target: PopoutService
-        function onDashboardTabChanged() {
-            if (PopoutService.dashboardTab === "") return
-            if (PopoutService.anchorScreen?.name !== root.screenName) return
-            root.tab = PopoutService.dashboardTab
-            PopoutService.dashboardTab = ""
+        function onDashboardTabRequested(tab, screen) {
+            if (screen?.name === root.screenName) root.tab = tab
         }
         function onCurrentNameChanged() {
             if (PopoutService.currentName !== "dashboard") { root._confirmAction = ""; root.calSelectedDate = ""; root.qsKey = ""; root.tab = "home"; root._playerMenu = false }
